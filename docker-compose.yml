@@ -1,0 +1,44 @@
+services:
+
+  database:
+    image: postgis/postgis:17-3.7
+    container_name: bar-tour-database
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: bar_tour
+      POSTGRES_USER: bar_tour_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bar_tour_user -d bar_tour"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  backend:
+    build:
+      context: ./backend
+
+    container_name: bar-tour-backend
+
+    restart: unless-stopped
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://bar_tour_user:${DB_PASSWORD}@database:5432/bar_tour
+
+    ports:
+      - "8000:8000"
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
